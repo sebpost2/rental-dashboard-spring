@@ -1,10 +1,12 @@
 package com.sebpostigo.rental.ledger;
 
+import com.sebpostigo.rental.common.ApiException;
 import com.sebpostigo.rental.common.NotFoundException;
 import com.sebpostigo.rental.property.PropertyService;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,7 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class LedgerService {
 
-	// Open-ended filters become Postgres' own date bounds, so one derived query covers every case.
+	// Open-ended filters fall back to these bounds, so one derived query covers every case. New entries must
+	// be dated inside them too: otherwise a row would count in the reports yet never appear in these lists.
 	private static final LocalDate EARLIEST = LocalDate.of(1, 1, 1);
 
 	private static final LocalDate LATEST = LocalDate.of(9999, 12, 31);
@@ -32,6 +35,7 @@ public class LedgerService {
 	@Transactional
 	public IncomeResponse createIncome(long ownerId, long propertyId, IncomeRequest request) {
 		propertyService.requireOwned(ownerId, propertyId);
+		requireSupportedDate(request.date());
 		Income income = new Income(propertyId, request.date(), request.amount(), request.source(), request.notes());
 		return IncomeResponse.from(incomes.save(income));
 	}
@@ -57,6 +61,7 @@ public class LedgerService {
 	@Transactional
 	public ExpenseResponse createExpense(long ownerId, long propertyId, ExpenseRequest request) {
 		propertyService.requireOwned(ownerId, propertyId);
+		requireSupportedDate(request.date());
 		Expense expense = new Expense(propertyId, request.date(), request.amount(), request.category(),
 				request.notes());
 		return ExpenseResponse.from(expenses.save(expense));
@@ -78,6 +83,13 @@ public class LedgerService {
 		Expense expense = expenses.findByIdAndPropertyId(expenseId, propertyId)
 			.orElseThrow(() -> new NotFoundException("Expense not found"));
 		expenses.delete(expense);
+	}
+
+	// Same 422 and "field: message" detail as a Bean Validation failure on the request body.
+	private static void requireSupportedDate(LocalDate date) {
+		if (date.isBefore(EARLIEST) || date.isAfter(LATEST)) {
+			throw new ApiException(HttpStatus.valueOf(422), "date: must be between " + EARLIEST + " and " + LATEST);
+		}
 	}
 
 }

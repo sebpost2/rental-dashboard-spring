@@ -55,14 +55,14 @@ class ReportRepository {
 
 	List<TransactionRow> transactions(ReportFilter filter) {
 		String sql = """
-				select 'income' as type, t.date, t.amount, t.source as description, 0 as kind
+				select 'income' as type, t.date, t.amount, t.source as description, 0 as kind, t.id
 				from incomes t join properties p on p.id = t.property_id
 				where %1$s
 				union all
-				select 'expense', t.date, t.amount, t.category, 1
+				select 'expense', t.date, t.amount, t.category, 1, t.id
 				from expenses t join properties p on p.id = t.property_id
 				where %1$s
-				order by date, kind
+				order by date, kind, id
 				""".formatted(filter.where("t"));
 		return jdbc.sql(sql)
 			.params(filter.params())

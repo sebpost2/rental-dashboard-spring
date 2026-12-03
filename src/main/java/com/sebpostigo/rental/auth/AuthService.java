@@ -2,6 +2,7 @@ package com.sebpostigo.rental.auth;
 
 import com.sebpostigo.rental.common.ApiException;
 import com.sebpostigo.rental.security.JwtService;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -28,7 +29,15 @@ public class AuthService {
 		if (users.existsByEmail(request.email())) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "Email already registered");
 		}
-		User user = users.save(new User(request.email(), passwordEncoder.encode(request.password())));
+		User user;
+		try {
+			// Two concurrent requests can both pass the check above; the unique index on users.email rejects
+			// the loser. Flushing here makes that failure surface inside this try, so it is the same 400.
+			user = users.saveAndFlush(new User(request.email(), passwordEncoder.encode(request.password())));
+		}
+		catch (DataIntegrityViolationException ex) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Email already registered");
+		}
 		return UserResponse.from(user);
 	}
 

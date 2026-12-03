@@ -121,6 +121,17 @@ class ReportControllerTest extends IntegrationTest {
 	}
 
 	@Test
+	void exportCsvNeutralisesSpreadsheetFormulas() throws Exception {
+		addIncome(ana, casa, "2026-08-01", "10.00", "=1+1");
+
+		mvc.perform(get("/reports/export").cookie(ana))
+			.andExpect(content().string(containsString("income,2026-08-01,10.00,'=1+1\r\n")));
+
+		assertThat(ReportService.csvField("-10, see notes")).isEqualTo("\"'-10, see notes\"");
+		assertThat(ReportService.csvField("Rent")).isEqualTo("Rent");
+	}
+
+	@Test
 	void malformedQueryParametersAre422() throws Exception {
 		mvc.perform(get("/reports/summary").cookie(ana).param("start_date", "junk"))
 			.andExpect(status().is(422))

@@ -202,4 +202,20 @@ class LedgerControllerTest extends IntegrationTest {
 			.andExpect(status().is(422));
 	}
 
+	@Test
+	void datesOutsideTheRangeTheListsCoverAreRejected() throws Exception {
+		Cookie ana = signUp("ana@example.com");
+		long casa = createProperty(ana, "Casa Sol");
+
+		mvc.perform(post("/properties/{id}/incomes", casa).cookie(ana)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(incomeJson("0000-12-31", "1200", "Rent")))
+			.andExpect(status().is(422))
+			.andExpect(jsonPath("$.detail").value("date: must be between 0001-01-01 and 9999-12-31"));
+		mvc.perform(post("/properties/{id}/expenses", casa).cookie(ana)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"date\":\"+10000-01-01\",\"amount\":80,\"category\":\"other\"}"))
+			.andExpect(status().is(422));
+	}
+
 }

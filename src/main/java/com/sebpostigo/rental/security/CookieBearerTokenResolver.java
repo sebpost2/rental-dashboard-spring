@@ -18,7 +18,7 @@ class CookieBearerTokenResolver implements BearerTokenResolver {
 
 	@Override
 	public String resolve(HttpServletRequest request) {
-		if (isPublic(request.getRequestURI())) {
+		if (isPublic(RequestPaths.of(request))) {
 			return null;
 		}
 		Cookie cookie = WebUtils.getCookie(request, COOKIE_NAME);

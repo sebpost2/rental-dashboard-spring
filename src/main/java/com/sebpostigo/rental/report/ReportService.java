@@ -53,10 +53,17 @@ public class ReportService {
 		return new ReportFilter(ownerId, propertyId, start, end);
 	}
 
-	/** RFC 4180 quoting, same as Python's csv.writer. */
+	/**
+	 * RFC 4180 quoting, same as Python's csv.writer, with one deliberate difference: a value that Excel or
+	 * Sheets would run as a formula (it starts with =, +, -, @, tab or CR) gets a leading apostrophe, which
+	 * makes the cell plain text. Descriptions are user input and the demo account is shared.
+	 */
 	static String csvField(String value) {
 		if (value == null) {
 			return "";
+		}
+		if (!value.isEmpty() && "=+-@\t\r".indexOf(value.charAt(0)) >= 0) {
+			value = "'" + value;
 		}
 		if (value.contains(",") || value.contains("\"") || value.contains("\n") || value.contains("\r")) {
 			return "\"" + value.replace("\"", "\"\"") + "\"";

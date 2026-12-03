@@ -30,7 +30,7 @@ class OriginCheckFilter extends OncePerRequestFilter {
 
 	@Override
 	protected boolean shouldNotFilter(HttpServletRequest request) {
-		return !("POST".equals(request.getMethod()) && GUARDED_PATHS.contains(request.getRequestURI()));
+		return !("POST".equals(request.getMethod()) && GUARDED_PATHS.contains(RequestPaths.of(request)));
 	}
 
 	@Override

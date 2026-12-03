@@ -105,4 +105,23 @@ class PropertyControllerTest extends IntegrationTest {
 		mvc.perform(get("/properties/{id}", id).cookie(ana)).andExpect(status().isOk());
 	}
 
+	@Test
+	void updatePropertyRejectsBlankNameOrAddress() throws Exception {
+		Cookie ana = signUp("ana@example.com");
+		long id = createProperty(ana, "Casa Sol");
+
+		mvc.perform(patch("/properties/{id}", id).cookie(ana)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"name\":\"   \"}"))
+			.andExpect(status().is(422))
+			.andExpect(jsonPath("$.detail").value("name: must not be blank"));
+		mvc.perform(patch("/properties/{id}", id).cookie(ana)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"address\":\" \"}"))
+			.andExpect(status().is(422))
+			.andExpect(jsonPath("$.detail").value("address: must not be blank"));
+
+		mvc.perform(get("/properties/{id}", id).cookie(ana)).andExpect(jsonPath("$.name").value("Casa Sol"));
+	}
+
 }

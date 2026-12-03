@@ -23,14 +23,15 @@ class RateLimitFilter extends OncePerRequestFilter {
 
 	@Override
 	protected boolean shouldNotFilter(HttpServletRequest request) {
-		return !("POST".equals(request.getMethod()) && LIMITED_PATHS.contains(request.getRequestURI()));
+		return !("POST".equals(request.getMethod()) && LIMITED_PATHS.contains(RequestPaths.of(request)));
 	}
 
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
 			throws ServletException, IOException {
 		// remoteAddr is the real client IP behind Render's proxy thanks to server.forward-headers-strategy.
-		String key = request.getRemoteAddr() + " " + request.getRequestURI();
+		// Keyed on the decoded path so every spelling of an endpoint shares one bucket.
+		String key = request.getRemoteAddr() + " " + RequestPaths.of(request);
 		if (!rateLimiter.tryConsume(key)) {
 			ProblemResponses.write(response, HttpStatus.TOO_MANY_REQUESTS, "Too many requests");
 			return;
